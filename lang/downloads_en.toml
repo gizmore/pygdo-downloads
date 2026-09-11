@@ -9,6 +9,13 @@ link_download_new = "Add Download"
 mt_downloads_all = "Downloads"
 md_downloads_all = "Browse all available downloads."
 
+############
+# Download #
+############
+mt_downloads_download = "Download"
+md_downloads_download = "Download a file you may access."
+err_download_access = "You may not download this file."
+
 ########
 # CRUD #
 ########

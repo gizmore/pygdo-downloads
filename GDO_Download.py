@@ -2,6 +2,7 @@ from gdo.base.Cache import Cache
 from gdo.base.GDO import GDO
 from gdo.base.GDT import GDT
 from gdo.base.Util import module_enabled
+from gdo.core.GDO_File import GDO_File
 from gdo.core.GDT_AutoInc import GDT_AutoInc
 from gdo.core.GDT_Creator import GDT_Creator
 from gdo.core.GDT_Decimal import GDT_Decimal
@@ -36,6 +37,9 @@ class GDO_Download(GDO):
             GDT_Created('dl_created'),
             GDT_Creator('dl_creator'),
         ]
+
+    def get_file(self) -> GDO_File:
+        return self.gdo_value('dl_file')[0]
 
     def render_name(self) -> str:
         return self.gdo_val('dl_title')
