@@ -1,0 +1,74 @@
+from gdo.base.Cache import Cache
+from gdo.base.GDO import GDO
+from gdo.base.GDT import GDT
+from gdo.base.Util import module_enabled
+from gdo.core.GDT_AutoInc import GDT_AutoInc
+from gdo.core.GDT_Creator import GDT_Creator
+from gdo.core.GDT_Decimal import GDT_Decimal
+from gdo.core.GDT_String import GDT_String
+from gdo.core.GDT_UInt import GDT_UInt
+from gdo.date.GDT_Created import GDT_Created
+from gdo.file.GDT_File import GDT_File
+from gdo.ui.GDT_Title import GDT_Title
+from gdo.user.GDT_Level import GDT_Level
+
+
+class GDO_Download(GDO):
+    """A downloadable file with public metadata and a download counter."""
+
+    @staticmethod
+    def gdt_price() -> GDT:
+        """Use Payment's money field only while the optional friendency is active."""
+        if module_enabled('payment'):
+            from gdo.payment.GDT_Money import GDT_Money
+            return GDT_Money('dl_price').not_null().initial('0.00')
+        return GDT_Decimal('dl_price').digits(13, 4).precision(2).fill_zeroes(True).label('price').icon('money').not_null().initial('0.00').hidden()
+
+    def gdo_columns(self) -> list[GDT]:
+        return [
+            GDT_AutoInc('dl_id'),
+            GDT_Title('dl_title').not_null(),
+            GDT_String('dl_description').maxlen(2048),
+            GDT_File('dl_file').not_null(),
+            GDT_Level('dl_level').not_null().initial('0'),
+            self.gdt_price(),
+            GDT_UInt('dl_count').not_null().initial('0'),
+            GDT_Created('dl_created'),
+            GDT_Creator('dl_creator'),
+        ]
+
+    def render_name(self) -> str:
+        return self.gdo_val('dl_title')
+
+    def can_download(self, user) -> bool:
+        """Whether ``user`` fulfils the level and payment requirements."""
+        if not user or not user.is_user() or user.get_level() < int(self.gdo_val('dl_level') or 0):
+            return False
+        if not self.gdo_value('dl_price'):
+            return True
+        if not module_enabled('payment'):
+            return False
+        return self.has_download_token(user)
+
+    def has_download_token(self, user) -> bool:
+        from gdo.downloads.GDO_DownloadToken import GDO_DownloadToken
+        return GDO_DownloadToken.table().select().where(
+            f'dlt_download={self.get_id()} AND dlt_user={user.get_id()} AND dlt_paid'
+        ).first().exec().fetch_object() is not None
+
+    @classmethod
+    def num_downloads(cls) -> int:
+        if (num := Cache.get('downloads', 'total', None)) is None:
+            num = cls.query_num_downloads()
+            Cache.set('downloads', 'total', num)
+        return int(num)
+
+    @classmethod
+    def query_num_downloads(cls) -> int:
+        return int(cls.table().select('COUNT(*)').exec().fetch_val() or 0)
+
+    def gdo_after_create(self, gdo):
+        Cache.remove('downloads', 'total')
+
+    def gdo_after_delete(self, gdo):
+        Cache.remove('downloads', 'total')
