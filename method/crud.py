@@ -8,6 +8,9 @@ from gdo.form.MethodCrud import MethodCrud
 class crud(MethodCrud):
     """Staff editor for the public download catalogue."""
 
+    def gdo_method_hidden(self) -> bool:
+        return True
+
     def gdo_user_permission(self) -> str:
         return 'staff'
 
