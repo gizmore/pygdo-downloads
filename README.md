@@ -13,3 +13,7 @@ each download. It is checked in addition to the required level and any
 payment. A blank permission leaves existing access rules unchanged. Catalogue
 metadata stays public; a generic file preview link does not grant access to
 a permission-protected download.
+
+Admins can set `dl_max_upload_size` per instance (default: 256 MB). The
+browser checks file size before uploading; PyGDO also enforces the limit.
+The web server's request-size limit is configured separately.

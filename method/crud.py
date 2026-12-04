@@ -18,10 +18,11 @@ class crud(MethodCrud):
         return GDO_Download.table()
 
     def gdo_form_fields(self, gdo: GDO) -> list[GDT]:
+        max_upload = self.gdo_module().get_config_value('dl_max_upload_size')
         fields = [
             gdo.column('dl_title'),
             gdo.column('dl_description'),
-            gdo.column('dl_file'),
+            gdo.column('dl_file').maxlen(max_upload),
             gdo.column('dl_level'),
             gdo.column('dl_permission'),
         ]

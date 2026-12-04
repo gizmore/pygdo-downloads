@@ -9,6 +9,7 @@ from gdo.downloads.GDO_Download import GDO_Download
 from gdo.downloads.method.crud import crud
 from gdo.downloads.method.download import download
 from gdo.downloads.module_downloads import module_downloads
+from gdo.file.GDT_FileSize import GDT_FileSize
 
 
 class DownloadPermissionTest(unittest.TestCase):
@@ -28,11 +29,27 @@ class DownloadPermissionTest(unittest.TestCase):
         self.user.has_permission.return_value = False
 
     def test_staff_form_uses_optional_permission(self):
+        editor = crud()
+        module = module_downloads()
         with patch('gdo.downloads.GDO_Download.module_enabled', return_value=False), \
-                patch('gdo.downloads.method.crud.module_enabled', return_value=False):
-            fields = {field.get_name(): field for field in crud().gdo_form_fields(self.item)}
+                patch('gdo.downloads.method.crud.module_enabled', return_value=False), \
+                patch.object(editor, 'gdo_module', return_value=module):
+            fields = {field.get_name(): field for field in editor.gdo_form_fields(self.item)}
+            self.assertEqual(256_000_000, fields['dl_file']._max_len)
         self.assertIsInstance(fields['dl_permission'], GDT_Permission)
         self.assertFalse(fields['dl_permission'].is_not_null())
+
+    def test_staff_form_uses_configured_upload_limit(self):
+        editor = crud()
+        module = module_downloads()
+        config = module.config_column('dl_max_upload_size')
+        self.assertIsInstance(config, GDT_FileSize)
+        config.val('25 MB')
+        with patch('gdo.downloads.GDO_Download.module_enabled', return_value=False), \
+                patch('gdo.downloads.method.crud.module_enabled', return_value=False), \
+                patch.object(editor, 'gdo_module', return_value=module):
+            fields = {field.get_name(): field for field in editor.gdo_form_fields(self.item)}
+            self.assertEqual(25_000_000, fields['dl_file']._max_len)
 
     def test_permission_requires_authentication_and_matching_role(self):
         self.assertFalse(self.item.can_download(self.user))

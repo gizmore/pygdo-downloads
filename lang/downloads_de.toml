@@ -1,1 +1,3 @@
 dl_permission = "Benötigte Berechtigung"
+dl_max_upload_size = "Maximale Upload-Größe"
+tt_dl_max_upload_size = "Maximale Größe einer Datei, die in den Download-Katalog hochgeladen wird."

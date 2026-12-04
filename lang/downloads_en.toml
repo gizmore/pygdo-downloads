@@ -1,4 +1,6 @@
 module_downloads = "Downloads"
+dl_max_upload_size = "Maximum upload size"
+tt_dl_max_upload_size = "Maximum size of a file uploaded to the download catalogue."
 
 link_downloads = "%d Downloads"
 link_download_new = "Add Download"

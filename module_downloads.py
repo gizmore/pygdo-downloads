@@ -3,6 +3,7 @@ from gdo.base.GDO_Module import GDO_Module
 from gdo.base.Trans import t
 from gdo.base.Util import module_enabled
 from gdo.downloads.GDO_Download import GDO_Download
+from gdo.file.GDT_FileSize import GDT_FileSize
 from gdo.ui.GDT_Link import GDT_Link
 
 from typing import TYPE_CHECKING
@@ -18,6 +19,10 @@ class module_downloads(GDO_Module):
 
     def gdo_friendencies(self) -> list:
         return ['payment']
+
+    def gdo_module_config(self) -> list[GDT]:
+        return [GDT_FileSize('dl_max_upload_size').not_null().min(1).initial('256MB')
+                .tooltip('tt_dl_max_upload_size')]
 
     def gdo_classes(self) -> list[type[GDO]]:
         classes = [GDO_Download]
