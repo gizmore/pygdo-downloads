@@ -7,3 +7,9 @@ It provides `GDO_Download`, a public downloadable-file catalogue, and the
 published downloads and links to that overview. Purchases are represented by
 `GDO_DownloadToken`, a purchaser-bound `WithPayment` object which becomes
 redeemable after payment confirmation.
+
+The staff editor can set an optional required permission (`dl_permission`) on
+each download. It is checked in addition to the required level and any
+payment. A blank permission leaves existing access rules unchanged. Catalogue
+metadata stays public; a generic file preview link does not grant access to
+a permission-protected download.

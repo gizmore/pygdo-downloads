@@ -26,6 +26,15 @@ class module_downloads(GDO_Module):
             classes.append(GDO_DownloadToken)
         return classes
 
+    def gdo_file_preview_allowed(self, file, user) -> bool:
+        if not file.is_persisted():
+            return True
+        downloads = GDO_Download.table().select().where(
+            f'dl_file={int(file.get_id())}'
+        ).nocache().exec().fetch_all()
+        return all(download.gdo_val('dl_permission') is None or download.can_download(user)
+                   for download in downloads)
+
     def gdo_init_sidebar(self, page: 'GDT_Page'):
         count = GDO_Download.num_downloads()
         page._left_bar.add_field(

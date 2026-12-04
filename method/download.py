@@ -7,7 +7,7 @@ from gdo.file.GDT_FileOut import GDT_FileOut
 
 
 class download(Method):
-    """Send a download only after its level and optional payment checks pass."""
+    """Send a download only after its access checks pass."""
 
     def gdo_needs_authentication(self) -> bool:
         return True
@@ -26,6 +26,8 @@ class download(Method):
             Application.status('403 Forbidden')
             return self.err('err_download_access')
 
+        if download.gdo_val('dl_permission') is not None:
+            Application.header('Cache-Control', 'private, no-store')
         file = download.get_file()
         Application.header('Content-Type', file.get_mime())
         Application.header('Content-Length', str(file.get_size()))

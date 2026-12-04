@@ -6,6 +6,7 @@ from gdo.core.GDO_File import GDO_File
 from gdo.core.GDT_AutoInc import GDT_AutoInc
 from gdo.core.GDT_Creator import GDT_Creator
 from gdo.core.GDT_Decimal import GDT_Decimal
+from gdo.core.GDT_Permission import GDT_Permission
 from gdo.core.GDT_String import GDT_String
 from gdo.core.GDT_UInt import GDT_UInt
 from gdo.date.GDT_Created import GDT_Created
@@ -32,6 +33,7 @@ class GDO_Download(GDO):
             GDT_String('dl_description').maxlen(2048),
             GDT_File('dl_file').not_null(),
             GDT_Level('dl_level').not_null().initial('0'),
+            GDT_Permission('dl_permission').label('dl_permission'),
             self.gdt_price(),
             GDT_UInt('dl_count').not_null().initial('0'),
             GDT_Created('dl_created'),
@@ -45,9 +47,13 @@ class GDO_Download(GDO):
         return self.gdo_val('dl_title')
 
     def can_download(self, user) -> bool:
-        """Whether ``user`` fulfils the level and payment requirements."""
+        """Check authentication, level, required permission and payment."""
         if not user or not user.is_user() or user.get_level() < int(self.gdo_val('dl_level') or 0):
             return False
+        if self.gdo_val('dl_permission') is not None:
+            permission = self.gdo_value('dl_permission')
+            if not permission or not user.is_authenticated() or not user.has_permission(permission.get_name()):
+                return False
         if not self.gdo_value('dl_price'):
             return True
         if not module_enabled('payment'):

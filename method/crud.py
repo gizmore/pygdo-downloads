@@ -23,6 +23,7 @@ class crud(MethodCrud):
             gdo.column('dl_description'),
             gdo.column('dl_file'),
             gdo.column('dl_level'),
+            gdo.column('dl_permission'),
         ]
         if module_enabled('payment'):
             fields.append(gdo.column('dl_price'))
