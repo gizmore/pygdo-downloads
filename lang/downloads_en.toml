@@ -35,6 +35,8 @@ dl_level = "Required level"
 dl_permission = "Required permission"
 dl_price = "Price"
 dl_count = "Downloads"
+downloads_not_rated = "Not rated yet"
+downloads_times = "%d times"
 dl_created = "Created"
 dl_creator = "Creator"
 

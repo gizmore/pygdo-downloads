@@ -3,6 +3,7 @@ from gdo.base.GDO_Module import GDO_Module
 from gdo.base.Trans import t
 from gdo.base.Util import module_enabled
 from gdo.downloads.GDO_Download import GDO_Download
+from gdo.downloads.GDO_DownloadVote import GDO_DownloadVote
 from gdo.file.GDT_FileSize import GDT_FileSize
 from gdo.ui.GDT_Link import GDT_Link
 
@@ -15,7 +16,7 @@ if TYPE_CHECKING:
 class module_downloads(GDO_Module):
 
     def gdo_dependencies(self) -> list:
-        return ['file', 'table']
+        return ['file', 'table', 'vote']
 
     def gdo_friendencies(self) -> list:
         return ['payment']
@@ -25,7 +26,7 @@ class module_downloads(GDO_Module):
                 .tooltip('tt_dl_max_upload_size')]
 
     def gdo_classes(self) -> list[type[GDO]]:
-        classes = [GDO_Download]
+        classes = [GDO_Download, GDO_DownloadVote]
         if module_enabled('payment'):
             from gdo.downloads.GDO_DownloadToken import GDO_DownloadToken
             classes.append(GDO_DownloadToken)

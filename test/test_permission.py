@@ -5,7 +5,9 @@ from gdo.base.Application import Application
 from gdo.base.Cache import Cache
 from gdo.base.Render import Mode
 from gdo.core.GDT_Permission import GDT_Permission
+from gdo.date.Time import Time
 from gdo.downloads.GDO_Download import GDO_Download
+from gdo.downloads.method.all import all as downloads_all
 from gdo.downloads.method.crud import crud
 from gdo.downloads.method.download import download
 from gdo.downloads.module_downloads import module_downloads
@@ -27,6 +29,25 @@ class DownloadPermissionTest(unittest.TestCase):
         self.user.get_level.return_value = 2
         self.user.is_authenticated.return_value = True
         self.user.has_permission.return_value = False
+
+    def test_public_table_hides_internal_fields_and_formats_creation_as_day(self):
+        with patch('gdo.downloads.GDO_Download.module_enabled', return_value=False):
+            listing = downloads_all()
+            fields = {field.get_name(): field for field in listing.gdo_table_headers()}
+            source = listing.gdo_table().columns()
+        self.assertEqual({'dl_id', 'dl_title', 'dl_description', 'dl_count', 'dl_created'}, set(fields))
+        self.assertEqual(Time.FMT_DAY, fields['dl_created']._date_format)
+        self.assertEqual(Time.FMT_AGO, source['dl_created']._date_format)
+        self.assertTrue(fields['dl_count'].is_shrink())
+        self.assertTrue(fields['dl_created'].is_shrink())
+        self.assertFalse(source['dl_count'].is_shrink())
+
+    def test_public_table_shrinks_price_when_payment_is_enabled(self):
+        with patch('gdo.downloads.GDO_Download.module_enabled', return_value=True):
+            listing = downloads_all()
+            fields = {field.get_name(): field for field in listing.gdo_table_headers()}
+            self.assertTrue(fields['dl_price'].is_shrink())
+            self.assertFalse(listing.gdo_table().columns()['dl_price'].is_shrink())
 
     def test_staff_form_uses_optional_permission(self):
         editor = crud()

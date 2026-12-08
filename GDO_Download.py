@@ -13,9 +13,12 @@ from gdo.date.GDT_Created import GDT_Created
 from gdo.file.GDT_File import GDT_File
 from gdo.ui.GDT_Title import GDT_Title
 from gdo.user.GDT_Level import GDT_Level
+from gdo.vote.GDT_VoteCount import GDT_VoteCount
+from gdo.vote.GDT_VoteOutcome import GDT_VoteOutcome
+from gdo.vote.WithVotes import WithVotes
 
 
-class GDO_Download(GDO):
+class GDO_Download(WithVotes, GDO):
     """A downloadable file with public metadata and a download counter."""
 
     @staticmethod
@@ -38,7 +41,16 @@ class GDO_Download(GDO):
             GDT_UInt('dl_count').not_null().initial('0'),
             GDT_Created('dl_created'),
             GDT_Creator('dl_creator'),
+            GDT_VoteCount('dl_vote_count').hidden(),
+            GDT_VoteOutcome('dl_vote_score').hidden(),
         ]
+
+    def gdo_votes_table(self):
+        from gdo.downloads.GDO_DownloadVote import GDO_DownloadVote
+        return GDO_DownloadVote.table()
+
+    def gdo_vote_object_table(self):
+        return self.table()
 
     def get_file(self) -> GDO_File:
         return self.gdo_value('dl_file')[0]

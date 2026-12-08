@@ -1,3 +1,5 @@
 dl_permission = "Benötigte Berechtigung"
+downloads_not_rated = "Noch nicht bewertet"
+downloads_times = "%d-mal"
 dl_max_upload_size = "Maximale Upload-Größe"
 tt_dl_max_upload_size = "Maximale Größe einer Datei, die in den Download-Katalog hochgeladen wird."
