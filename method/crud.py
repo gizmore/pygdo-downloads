@@ -19,13 +19,15 @@ class crud(MethodCrud):
 
     def gdo_form_fields(self, gdo: GDO) -> list[GDT]:
         max_upload = self.gdo_module().get_config_value('dl_max_upload_size')
+        managed = gdo.gdo_val('dl_shop_product') is not None
         fields = [
             gdo.column('dl_title'),
             gdo.column('dl_description'),
-            gdo.column('dl_file').maxlen(max_upload),
             gdo.column('dl_level'),
             gdo.column('dl_permission'),
         ]
-        if module_enabled('payment'):
+        if not managed:
+            fields.insert(2, gdo.column('dl_file').maxlen(max_upload).not_null())
+        if not managed and module_enabled('payment'):
             fields.append(gdo.column('dl_price'))
         return fields

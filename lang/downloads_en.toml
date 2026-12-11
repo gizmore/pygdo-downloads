@@ -17,6 +17,8 @@ md_downloads_all = "Browse all available downloads."
 mt_downloads_download = "Download"
 md_downloads_download = "Download a file you may access."
 err_download_access = "You may not download this file."
+err_download_unavailable = "This download is currently unavailable."
+downloads_buy_for = "Buy for %s"
 
 ########
 # CRUD #

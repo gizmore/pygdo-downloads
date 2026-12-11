@@ -38,7 +38,9 @@ class module_downloads(GDO_Module):
         downloads = GDO_Download.table().select().where(
             f'dl_file={int(file.get_id())}'
         ).nocache().exec().fetch_all()
-        return all(download.gdo_val('dl_permission') is None or download.can_download(user)
+        return all((download.gdo_val('dl_shop_product') is None and
+                    download.gdo_val('dl_permission') is None and not download.gdo_value('dl_price'))
+                   or (user and user.is_authenticated() and download.can_download(user))
                    for download in downloads)
 
     def gdo_init_sidebar(self, page: 'GDT_Page'):

@@ -34,7 +34,9 @@ class GDO_Download(WithVotes, GDO):
             GDT_AutoInc('dl_id'),
             GDT_Title('dl_title').not_null(),
             GDT_String('dl_description').maxlen(2048),
-            GDT_File('dl_file').not_null(),
+            GDT_File('dl_file'),
+            GDT_UInt('dl_shop_product').min(1).not_null(False).unique().hidden(),
+            GDT_String('dl_private_file').ascii().maxlen(128).hidden(),
             GDT_Level('dl_level').not_null().initial('0'),
             GDT_Permission('dl_permission').label('dl_permission'),
             self.gdt_price(),
@@ -55,6 +57,33 @@ class GDO_Download(WithVotes, GDO):
     def get_file(self) -> GDO_File:
         return self.gdo_value('dl_file')[0]
 
+    @staticmethod
+    def private_path(filename):
+        if not isinstance(filename, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,127}', filename):
+            raise ValueError('Invalid shop download filename')
+        protected = Path(Application.file_path('protected')).resolve()
+        root = protected / 'shop-downloads'
+        path = (root / filename).resolve()
+        if path != root / filename or not path.is_file():
+            raise ValueError('Shop download file is unavailable')
+        return path
+
+    @classmethod
+    def catalogue_filter(cls):
+        if not module_enabled('shop'):
+            return 'dl_shop_product IS NULL'
+        return ('dl_shop_product IS NULL OR EXISTS (SELECT 1 FROM gdo_shopproduct '
+                'WHERE product_id=dl_shop_product AND product_published=1 AND product_catalogue=1 '
+                'AND product_needs_shipping=0)')
+
+    def shop_product(self):
+        if not (product_id := self.gdo_val('dl_shop_product')) or not module_enabled('shop'):
+            return None
+        from gdo.shop.GDO_ShopProduct import GDO_ShopProduct
+        return (GDO_ShopProduct.table().select().where(
+            f'product_id={int(product_id)} AND product_published=1 AND product_catalogue=1 '
+            'AND product_needs_shipping=0').first().nocache().exec().fetch_object())
+
     def render_name(self) -> str:
         return self.gdo_val('dl_title')
 
@@ -66,6 +95,8 @@ class GDO_Download(WithVotes, GDO):
             permission = self.gdo_value('dl_permission')
             if not permission or not user.is_authenticated() or not user.has_permission(permission.get_name()):
                 return False
+        if self.gdo_val('dl_shop_product') is not None:
+            return bool(user.is_authenticated() and module_enabled('payment') and self.has_download_token(user))
         if not self.gdo_value('dl_price'):
             return True
         if not module_enabled('payment'):
@@ -76,7 +107,7 @@ class GDO_Download(WithVotes, GDO):
         from gdo.downloads.GDO_DownloadToken import GDO_DownloadToken
         return GDO_DownloadToken.table().select().where(
             f'dlt_download={self.get_id()} AND dlt_user={user.get_id()} AND dlt_paid'
-        ).first().exec().fetch_object() is not None
+        ).first().nocache().exec().fetch_object() is not None
 
     @classmethod
     def num_downloads(cls) -> int:
@@ -87,10 +118,14 @@ class GDO_Download(WithVotes, GDO):
 
     @classmethod
     def query_num_downloads(cls) -> int:
-        return int(cls.table().select('COUNT(*)').exec().fetch_val() or 0)
+        return int(cls.table().select('COUNT(*)').where(cls.catalogue_filter()).exec().fetch_val() or 0)
 
     def gdo_after_create(self, gdo):
         Cache.remove('downloads', 'total')
 
     def gdo_after_delete(self, gdo):
         Cache.remove('downloads', 'total')
+from pathlib import Path
+import re
+
+from gdo.base.Application import Application

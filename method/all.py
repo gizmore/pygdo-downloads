@@ -20,7 +20,7 @@ class all(MethodQueryTable):
         return GDO_Download.table()
 
     def gdo_table_headers(self) -> list[GDT]:
-        excluded = {'dl_file', 'dl_level', 'dl_permission', 'dl_creator'}
+        excluded = {'dl_file', 'dl_shop_product', 'dl_private_file', 'dl_level', 'dl_permission', 'dl_creator'}
         fields = []
         for field in super().gdo_table_headers():
             name = field.get_name()
@@ -36,6 +36,9 @@ class all(MethodQueryTable):
     def gdo_order_default(self):
         return 'dl_created DESC'
 
+    def gdo_table_query(self):
+        return super().gdo_table_query().where(GDO_Download.catalogue_filter())
+
     def render_dl_id(self, field: GDT, download: GDO_Download) -> str:
         return GDT_Link().href(
             self.gdo_module().href('crud', f'&id={download.get_id()}')
@@ -45,6 +48,13 @@ class all(MethodQueryTable):
         return GDT_Link().href(
             self.gdo_module().href('download', f'&download={download.get_id()}')
         ).text_raw(download.gdo_val('dl_title')).icon('download').render_html()
+
+    def render_dl_price(self, field: GDT, download: GDO_Download) -> str:
+        if download.gdo_val('dl_shop_product') is not None:
+            from gdo.shop.GDO_ShopProduct import display_price
+            product = download.shop_product()
+            return f"{display_price(product.gdo_val('product_price'))} EUR" if product else '---'
+        return field.render_cell()
 
     def render_dl_count(self, field: GDT, download: GDO_Download) -> str:
         stars = GDT_VoteButtons(self.gdo_module().href('vote'), download).stars().render_html()
